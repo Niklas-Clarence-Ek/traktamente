@@ -300,6 +300,12 @@ select {
   color: var(--accent);
 }
 
+.night-check:has(input:checked) {
+  background: var(--tag-hel-bg);
+  border-color: var(--tag-hel-text);
+  color: var(--tag-hel-text);
+}
+
 .result-type {
   font-size: 11px;
   color: var(--text-secondary);
@@ -326,6 +332,14 @@ select {
   color: var(--text-secondary);
   font-size: 13px;
   padding-left: 12px;
+}
+
+.result-row.natt-total {
+  color: var(--text-secondary);
+  font-size: 13px;
+  border-top: 1px dashed var(--border);
+  margin-top: 6px;
+  padding-top: 8px;
 }
 
 .result-row.total {

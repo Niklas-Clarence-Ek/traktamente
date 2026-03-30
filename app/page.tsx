@@ -4,6 +4,7 @@ import { useState, useMemo, useCallback } from "react";
 
 const INRIKES_HEL = 300;
 const INRIKES_HALV = 150;
+const INRIKES_NATT = 150;
 
 const RED_HEL = { alla: 270, lunchMiddag: 210, lunchEllerMiddag: 105, frukost: 60 };
 const RED_HALV = { alla: 135, lunchMiddag: 105, lunchEllerMiddag: 53, frukost: 30 };
@@ -59,6 +60,7 @@ type DayInfo = {
   frukost: boolean;
   lunch: boolean;
   middag: boolean;
+  natt: boolean;
 };
 
 function buildDays(
@@ -94,6 +96,7 @@ function buildDays(
     } else {
       type = "hel";
     }
+    const isLast = i === totalDays - 1;
     const old = prev.find((p) => p.date.toDateString() === d.toDateString());
     days.push({
       date: d,
@@ -101,6 +104,7 @@ function buildDays(
       frukost: old?.frukost ?? false,
       lunch: old?.lunch ?? false,
       middag: old?.middag ?? false,
+      natt: isLast ? false : (old?.natt ?? true),
     });
   }
   return days;
@@ -191,7 +195,7 @@ export default function Home() {
   );
 
   const toggleMeal = useCallback(
-    (i: number, meal: "frukost" | "lunch" | "middag", utr: boolean) => {
+    (i: number, meal: "frukost" | "lunch" | "middag" | "natt", utr: boolean) => {
       const set = utr ? setUDays : setIDays;
       set((p) => p.map((d, idx) => (idx === i ? { ...d, [meal]: !d[meal] } : d)));
     },
@@ -201,71 +205,91 @@ export default function Home() {
   const iCalc = useMemo(() => {
     if (iDays.length === 0) return null;
     let brutto = 0,
-      red = 0;
+      red = 0,
+      nattTotal = 0;
     const rows = iDays.map((d) => {
       const isH = d.type === "halv";
       const base = isH ? INRIKES_HALV : INRIKES_HEL;
       const r = getMealRedInrikes(d.frukost, d.lunch, d.middag, isH);
+      const natt = d.natt ? INRIKES_NATT : 0;
       brutto += base;
       red += r;
-      return { label: fmtDate(d.date), type: d.type, amount: base, red: r };
+      nattTotal += natt;
+      return { label: fmtDate(d.date), type: d.type, amount: base, red: r, natt };
     });
-    return { rows, total: brutto - red };
+    return { rows, total: brutto - red + nattTotal, nattTotal };
   }, [iDays]);
 
   const uCalc = useMemo(() => {
     if (uDays.length === 0 || country === 0) return null;
     const halvNb = Math.round(country / 2);
+    const nattBelopp = halvNb;
     let brutto = 0,
-      red = 0;
+      red = 0,
+      nattTotal = 0;
     const rows = uDays.map((d) => {
       const isH = d.type === "halv";
       const base = isH ? halvNb : country;
       const r = getMealRedUtrikes(d.frukost, d.lunch, d.middag, base);
+      const natt = d.natt ? nattBelopp : 0;
       brutto += base;
       red += r;
-      return { label: fmtDate(d.date), type: d.type, amount: base, red: r };
+      nattTotal += natt;
+      return { label: fmtDate(d.date), type: d.type, amount: base, red: r, natt };
     });
-    return { rows, total: brutto - red };
+    return { rows, total: brutto - red + nattTotal, nattTotal };
   }, [uDays, country]);
 
   const renderDays = (days: DayInfo[], utr: boolean) => (
     <>
       <div className="meal-legend">
         <span className="label" style={{ marginBottom: 0 }}>
-          Fria måltider per dag
+          Fria måltider &amp; natt per dag
         </span>
-        <span className="meal-legend-hint">F = frukost · L = lunch · M = middag</span>
+        <span className="meal-legend-hint">F = frukost · L = lunch · M = middag · N = natt</span>
       </div>
       <div className="days-grid">
-        {days.map((d, i) => (
-          <div className="day-card" key={d.date.toISOString()}>
-            <div className="day-card-header">
-              <span className="day-card-date">{fmtDate(d.date)}</span>
-              <span className={`tag tag-${d.type}`}>
-                {d.type === "hel" ? "heldag" : "halvdag"}
-              </span>
+        {days.map((d, i) => {
+          const isLast = i === days.length - 1;
+          return (
+            <div className="day-card" key={d.date.toISOString()}>
+              <div className="day-card-header">
+                <span className="day-card-date">{fmtDate(d.date)}</span>
+                <span className={`tag tag-${d.type}`}>
+                  {d.type === "hel" ? "heldag" : "halvdag"}
+                </span>
+              </div>
+              <div className="day-card-meals">
+                {(["frukost", "lunch", "middag"] as const).map((m) => (
+                  <label className="meal-check" key={m}>
+                    <input
+                      type="checkbox"
+                      checked={d[m]}
+                      onChange={() => toggleMeal(i, m, utr)}
+                    />
+                    <span>{m === "frukost" ? "F" : m === "lunch" ? "L" : "M"}</span>
+                  </label>
+                ))}
+                {!isLast && (
+                  <label className="meal-check night-check">
+                    <input
+                      type="checkbox"
+                      checked={d.natt}
+                      onChange={() => toggleMeal(i, "natt", utr)}
+                    />
+                    <span>N</span>
+                  </label>
+                )}
+              </div>
             </div>
-            <div className="day-card-meals">
-              {(["frukost", "lunch", "middag"] as const).map((m) => (
-                <label className="meal-check" key={m}>
-                  <input
-                    type="checkbox"
-                    checked={d[m]}
-                    onChange={() => toggleMeal(i, m, utr)}
-                  />
-                  <span>{m === "frukost" ? "F" : m === "lunch" ? "L" : "M"}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );
 
   const renderResult = (
-    calc: { rows: { label: string; type: string; amount: number; red: number }[]; total: number } | null,
+    calc: { rows: { label: string; type: string; amount: number; red: number; natt: number }[]; total: number; nattTotal: number } | null,
     showNote: boolean
   ) => {
     if (!calc) return null;
@@ -289,8 +313,19 @@ export default function Home() {
                 </span>
               </div>
             )}
+            {r.natt > 0 && (
+              <div className="result-row sub">
+                <span>+ nattraktamente {fmt(r.natt)}</span>
+              </div>
+            )}
           </div>
         ))}
+        {calc.nattTotal > 0 && (
+          <div className="result-row natt-total">
+            <span>Varav nattraktamente</span>
+            <span>{fmt(calc.nattTotal)}</span>
+          </div>
+        )}
         <div className="result-row total">
           <span>Skattefritt traktamente</span>
           <span className="pos">{fmt(calc.total)}</span>
@@ -404,7 +439,9 @@ export default function Home() {
         <p>
           Baserat på Skatteverkets schablonbelopp för inkomståret 2026. Heldag =
           avresa före 12:00 / hemkomst efter 19:00. Halvdag = övriga fall.
-          Mellandagar räknas alltid som heldagar.
+          Mellandagar räknas alltid som heldagar. Nattraktamente: inrikes 150
+          kr/natt, utrikes halva normalbeloppet. Natt avser övernattning och
+          utgår för alla dagar utom sista dagen.
         </p>
       </footer>
     </div>

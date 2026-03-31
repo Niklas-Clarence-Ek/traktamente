@@ -104,7 +104,7 @@ function buildDays(
       frukost: old?.frukost ?? false,
       lunch: old?.lunch ?? false,
       middag: old?.middag ?? false,
-      natt: isLast ? false : (old?.natt ?? true),
+      natt: old?.natt ?? false,
     });
   }
   return days;

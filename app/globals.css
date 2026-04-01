@@ -16,23 +16,6 @@
   --font: "Söhne", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141413;
-    --surface: #1e1e1c;
-    --border: #2e2e2b;
-    --text: #e8e6e1;
-    --text-secondary: #9b9891;
-    --accent: #6abf62;
-    --accent-light: #1c2e1a;
-    --negative: #ef8a60;
-    --negative-light: #2a1a10;
-    --tag-hel-bg: #2e1f5e;
-    --tag-hel-text: #c4b5fd;
-    --tag-halv-bg: #1c2e1a;
-    --tag-halv-text: #86d67e;
-  }
-}
 
 * {
   box-sizing: border-box;
